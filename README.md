@@ -1,89 +1,55 @@
-# Bartholomew XIII
+# Bartholomew XIII: a CNN from scratch
 
-The goal of this project was to design and implement a convolutional neural network (CNN) from scratch using Python and NumPy to accurately classify handwritten digits from the MNIST dataset.
+A convolutional neural network written from first principles in Python and NumPy that classifies handwritten digits from MNIST. Every layer, including convolution, implements its own forward and backward pass. No TensorFlow or PyTorch is used for the network itself.
 
-## Specifically, my objectives were to:
-    Build a modular CNN architecture incorporating convolutional, activation, reshape, and fully connected layers.
+**Result:** 95.02% accuracy on a balanced MNIST test set (100 images per digit) after 40 epochs.
 
-    Implement forward and backward propagation algorithms manually to gain a deep understanding of CNN mechanics.
+![Training and validation accuracy](Accuracy%20vs%20Epoch%20graph.png)
 
-    Achieve at least 90% accuracy on the MNIST test dataset through effective training and hyperparameter tuning.
+## What I built
 
-## What Bartholomew XIII Does
+- **Convolution layer** with forward pass by cross-correlation and backward pass for kernel, bias and input gradients
+- **Dense, reshape and sigmoid layers**, each with its own gradient
+- **Training loop** with mean squared error loss and gradient descent
+- **Tkinter GUI** that shows predictions on 20 random test digits
 
-Bartholomew implements a **Convolutional Neural Network (CNN)** from scratch (using NumPy and custom classes) to classify handwritten digits from the **MNIST dataset** (digits 0–9).
+## Architecture
 
-- Trains on a balanced subset of MNIST images (100 samples per class).
-- Achieves around **95% accuracy** after 40 epochs (Took `~ 10 hours` to train).
-- Saves the trained model (`TRAINED MODEL.h5`) for later inference/testing.
-- Demonstrates core CNN concepts:
-  - Convolutional layers 
-  - Sigmoid activations
-  - Reshaping
-  - Dense (fully connected) layers
-  - Forward & backward passes and gradient descent.
+| Layer | Output |
+|---|---|
+| Input | 1 × 28 × 28 |
+| Convolution, 8 filters, 3 × 3 + sigmoid | 8 × 26 × 26 |
+| Convolution, 16 filters, 3 × 3 + sigmoid | 16 × 24 × 24 |
+| Flatten | 9216 |
+| Dense + sigmoid | 200 |
+| Dense + sigmoid | 10 |
 
----
+Trained for 40 epochs at learning rate 0.1 on a balanced subset of 100 images per digit. Training takes about 10 hours, which is the cost of doing convolution in plain NumPy.
 
-## Files and Their Roles (<- close explorer for full table)
+![Sample predictions](Test%20Output.png)
 
-| Filename            | Purpose                                                                                     |
-|---------------------|---------------------------------------------------------------------------------------------|
-| `CNN.py`            | Main script: loads data, preprocesses, defines network architecture, trains & tests.        |
-| `convolution.py`    | Implements the **Convolution** layer (forward & backward pass using correlation).           |
-| `correlate.py`      | Low-level 2D **correlation** and **convolution** functions used by convolution layer.       |
-| `dense.py`          | Implements **Dense (fully connected)** layer with forward and backward passes.              |
-| `layer.py`          | Abstract base class **Layer** defining interfaces for layers (`forward`, `backward`).       |
-| `losses.py`         | Mean Squared Error (`mse`) loss function and its derivative (`mse_prime`).                  |
-| `network.py`        | Manages sequence of layers, forward passes (`predict`) and training (`train`).              |
-| `reshape.py`        | Implements **Reshape** layer to flatten or reshape data between layers.                     |
-| `sigmoid.py`        | Implements **Sigmoid activation** function and its derivative.                              |
-| `gui.py`            | Implements Tkinter interface to load the pretrained CNN model, accept a user-provided seed, |
-|   ^^^               |     and displays 20 random MNIST test images with their predicted and true labels.          |
-| `test.py`           | Loads trained model and test data; evaluates accuracy; displays 20 random sample predictions|
-| `MNISTdata.hdf5`    | HDF5 file storing MNIST training and testing data arrays.                                   |
-| `TRAINED MODEL.h5`  | Saved trained CNN model for inference/testing.
+## Run it
 
----
+Python 3.11 with `numpy`, `h5py`, `matplotlib`, `keras` and `tensorflow`. Set the path to `MNISTdata.hdf5` at the top of each script.
 
-## How to Run the Project
+```bash
+python CNN.py    # train the from-scratch network (about 10 hours) and print test accuracy
+python test.py   # quick demo: accuracy and 20 sample predictions from TRAINED MODEL.h5
+python gui.py    # same demo, with a seed you choose in a window
+```
 
-1. ### Setup Python Environment  
-   Make sure these packages are installed:  
-   `numpy, keras, h5py, matplotlib, tensorflow`
+`TRAINED MODEL.h5` is a Keras reference model used by the quick demo scripts. The from-scratch network lives in `CNN.py` and the layer files.
 
-2. ### Prepare Data and Model Files
-    Place MNISTdata.hdf5 and TRAINED MODEL.h5 in your working directory 
-    and update file paths inside scripts accordingly (Mainly in `CNN.py` and `test.py`).
+## Files
 
-3. ###  Train the Network (Optional)
-    Run the training script to train from scratch and save the model:
-    `!python CNN.py`
-    This preprocesses data, trains the network, and prints training accuracy.
-    
-    `NOTE: This takes ~10-12 hours to fully train; If the training completes,`
-    `it will overwrite the 95% model`
-
-4. ### Test the Trained Model
-    Run the test script to evaluate and visualise predictions:
-    `python test.py` or `python gui.py`
-    This loads the saved model, evaluates on test data, prints accuracy,
-    and displays 20 test images with predicted vs true labels.
-    You can change the seed of the images to display different images.
-
-    `Note: running 'gui.py' will open a GUI for the user to input the seed, generating 20 random images`
-
-### Notes
-    The CNN architecture, training parameters, and dataset preprocessing are fully customisable inside CNN.py.
-
-    Uses Mean Squared Error (MSE) loss and Sigmoid activations for clarity.
-
-    Demonstrates a CNN implementation without using deep learning frameworks (TensorFlow or PyTorch)
-    — only NumPy and custom code, except for model saving/loading, testing, and file manipulation.
-
-    Code is modular and clear: each layer and utility is in its own file for easy extension.
-
-    Also I made the network using Python 3.11.5 so if you have any problems with the imports I recommend switching to that Python version and reinstalling the imports to 3.11.5
-
-    Sidenote: I had to change all of the variable names really last minute so if you see any weird variable names just ignore pls :)
-
+| File | Purpose |
+|---|---|
+| `CNN.py` | Loads data, defines the network, trains and tests |
+| `layer.py` | Base class every layer extends |
+| `convolution.py`, `correlate.py` | Convolution layer and the 2D correlation it uses |
+| `dense.py`, `reshape.py`, `sigmoid.py` | Other layers |
+| `losses.py` | Mean squared error and its derivative |
+| `network.py` | Runs layers forward and trains with backpropagation |
+| `test.py`, `gui.py` | Evaluation and GUI |
+| `MNISTdata.hdf5` | MNIST data |
+| `TRAINED MODEL.h5` | Keras reference model for the demo scripts |
