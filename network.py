@@ -1,3 +1,6 @@
+import numpy as np
+
+
 class NN:
     """
     Represents a neural network.
@@ -62,3 +65,33 @@ class NN:
             error /= len(x_train)
             if verbose:
                 print(f"{e + 1}/{epochs}, error = {error*100}%")
+
+    def save(self, path):
+        """
+        Saves the trainable parameters of every layer to a .npz file.
+
+        Arguments:
+        path (str): Where to write the file, e.g. 'weights.npz'.
+        """
+        params = {}
+        for i, layer in enumerate(self.network):
+            for name in ("kernels", "biases", "weights", "bias"):
+                if hasattr(layer, name):
+                    params[f"{i}_{name}"] = getattr(layer, name)
+        np.savez(path, **params)
+
+    def load(self, path):
+        """
+        Loads parameters saved by save() into a network with the same layers.
+
+        Arguments:
+        path (str): The .npz file written by save().
+        """
+        with np.load(path) as data:
+            for key in data.files:
+                index, name = key.split("_", 1)
+                layer = self.network[int(index)]
+                if getattr(layer, name).shape != data[key].shape:
+                    raise ValueError(f"Shape mismatch for layer {index} {name}: "
+                                     f"{getattr(layer, name).shape} vs {data[key].shape}")
+                setattr(layer, name, data[key])

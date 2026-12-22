@@ -4,18 +4,11 @@ import numpy as np  # i luh numpy
 from keras.utils import to_categorical
 
 # Importing custom classes and functions for the neural network
-from network import NN
-from dense import Dense
-from convolution import Convolution
-from sigmoid import Sigmoid
-from reshape import Reshape
 from losses import mse, mse_prime  # Mean squared error loss and its derivative
+# Architecture, constants and file paths shared with test.py and gui.py
+from model import NUM_CLASSES, DATA_PATH, WEIGHTS_PATH, build_network
 
-# Constants
-NUM_CLASSES = 10  # Number of output classes for MNIST (digits 0-9)
-# I got 95.02% accuracy for 10 digits (in file TRAINED MODEL.h5) with 40 epochs and 100 samples per class
-
-NUM_NODES = 200   # Number of neurons in the fully connected hidden layer
+# I got 95.02% accuracy for 10 digits with 40 epochs and 100 samples per class
 
 # Function to preprocess the data before feeding into the network
 
@@ -42,9 +35,8 @@ def preprocess_data(x, y, limit):
     return x, y  # return preprocessed data and labels
 
 
-# Load MNIST dataset (!!!INSERT YOUR PATH HERE!!! FILE NAME IS 'MNISTdata.hdf5')
-MNIST_data = h5py.File(
-    '', 'r')
+# Load MNIST dataset (path set in model.py, default 'MNISTdata.hdf5')
+MNIST_data = h5py.File(DATA_PATH, 'r')
 
 # Extract training and testing data from the file
 # Convert to float32 for processing
@@ -67,27 +59,8 @@ MNIST_data.close()
 x_train, y_train = preprocess_data(x_train, y_train, 100)
 x_test, y_test = preprocess_data(x_test, y_test, 100)
 
-# Define the network architecture as a list of layersz
-network_layers = [
-    # Convolution layer: input shape (channels=1, 28x28), 3x3 filters, 8 filters
-    Convolution((1, 28, 28), 3, 8),
-    Sigmoid(), # Sigmoid activation function
-    # Second convolution: input channels=8 (from previous), 3x3 filters, 16 filters
-    Convolution((8, 26, 26), 3, 16),
-    Sigmoid(), # Sigmoid activation
-    # Reshape output into a flat vector for dense layers
-    Reshape((16, 24, 24), (16 * 24 * 24, 1)),
-    # Fully connected dense layer with NUM_NODES neurons
-    Dense(16 * 24 * 24, NUM_NODES),
-    Sigmoid(), # Sigmoid activation
-    # Output dense layer with NUM_CLASSES neurons (one per digit class)
-    Dense(NUM_NODES, NUM_CLASSES),
-    # Final activation (sigmoid) to produce output probabilities
-    Sigmoid()
-]
-
-# Instantiate the neural network with the defined layers
-CNN = NN(network_layers)
+# Build the network (architecture defined in model.py)
+CNN = build_network()
 
 # Train the network
 CNN.train(
@@ -98,6 +71,10 @@ CNN.train(
     epochs=40,     # Number of training iterations over entire dataset
     learning_rate=0.1  # Step size for updating weights during training
 )
+
+# Save the trained weights so test.py and gui.py can use this network
+CNN.save(WEIGHTS_PATH)
+print(f"Saved weights to {WEIGHTS_PATH}")
 
 # Initialise counters for tracking accuracy
 correct_predictions = 0
